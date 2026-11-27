@@ -1285,8 +1285,9 @@ class McpServer extends Base
         }
 
         $rows = $this->container[$model]->getAll($projectId);
-        $ids = array_column(array_filter($rows, fn(array $row): bool => $row[$field] === $name), 'id');
-        if ($ids === []) {
+        $needle = mb_strtolower($name);
+        $matches = array_values(array_filter($rows, fn(array $row): bool => mb_strtolower($row[$field]) === $needle));
+        if ($matches === []) {
             throw new InvalidArgumentException(sprintf(
                 "Unknown %s '%s'; valid: %s",
                 $label,
@@ -1294,8 +1295,16 @@ class McpServer extends Base
                 implode(', ', array_column($rows, $field))
             ));
         }
+        if (count($matches) > 1) {
+            throw new InvalidArgumentException(sprintf(
+                "Ambiguous %s '%s'; matches: %s",
+                $label,
+                $name,
+                implode(', ', array_map(fn(array $row): string => sprintf('%s (#%d)', $row[$field], $row['id']), $matches))
+            ));
+        }
 
-        return (int) reset($ids);
+        return (int) $matches[0]['id'];
     }
 
     private function resolveProjectIdentifier(string $identifier): int
@@ -1306,7 +1315,7 @@ class McpServer extends Base
             if ($candidate === '') {
                 continue;
             }
-            if ($candidate === $identifier) {
+            if ($candidate === strtoupper($identifier)) {
                 return (int) $project['id'];
             }
             $identifiers[] = $candidate;

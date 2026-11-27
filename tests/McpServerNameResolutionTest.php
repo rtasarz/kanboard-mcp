@@ -84,7 +84,7 @@ check($columns->calls === [2, 2], 'numeric id and numeric string pass through');
 
 $columns->calls = [];
 $res = callTool($server, 'get_columns', ['project_id' => 'clacks']);
-check($res['isError'] === true && $columns->calls === [], 'identifier match is case-sensitive');
+check($res['isError'] === false && $columns->calls === [2], 'identifier match ignores case');
 
 $res = callTool($server, 'get_columns', ['project_id' => 'NOPE']);
 check(
@@ -95,6 +95,7 @@ check(
     'unknown identifier errors with the valid identifiers'
 );
 
+$columns->calls = [];
 $res = callTool($server, 'get_columns', ['project_id' => '']);
 check($res['isError'] === true && $columns->calls === [], 'empty string does not match a project without identifier');
 
@@ -149,6 +150,7 @@ final class FakeRecorder
 $columns = new FakeNamedModel([
     2 => [[5, 'Backlog'], [6, 'Ready'], [8, 'Done']],
     1 => [[40, 'Todo']],
+    3 => [[20, 'Ready'], [21, 'ready']],
 ], 'title');
 $categories = new FakeNamedModel([2 => [[11, 'Idea'], [12, 'Bug']]], 'name');
 $modification = new FakeRecorder();
@@ -188,10 +190,22 @@ check($res['isError'] === true && $columns->removed === [8], 'delete_column igno
 $res = callTool($server, 'delete_category', ['task_id' => 100, 'category_id' => 'Idea']);
 check($res['isError'] === true && $categories->removed === [11], 'delete_category ignores task_id as project context');
 
-$res = callTool($server, 'delete_column', ['project_id' => 2, 'column_id' => 'ready']);
+$res = callTool($server, 'delete_column', ['project_id' => 2, 'column_id' => 'Doing']);
 check(
     $res['isError'] === true && str_contains($res['text'], 'Backlog') && str_contains($res['text'], 'Ready'),
-    'column title is case-sensitive and the error lists valid titles'
+    'unknown column title errors with the valid titles'
+);
+
+$res = callTool($server, 'delete_column', ['project_id' => 2, 'column_id' => 'ready']);
+check($res['isError'] === false && $columns->removed === [8, 6], 'column title match ignores case');
+
+$res = callTool($server, 'delete_column', ['project_id' => 3, 'column_id' => 'READY']);
+check(
+    $res['isError'] === true
+        && $columns->removed === [8, 6]
+        && str_contains($res['text'], 'Ready (#20)')
+        && str_contains($res['text'], 'ready (#21)'),
+    'case-only twins are ambiguous and the error lists their ids'
 );
 
 $res = callTool($server, 'delete_category', ['project_id' => 2, 'category_id' => 'Feature']);
@@ -201,7 +215,7 @@ check(
 );
 
 $res = callTool($server, 'delete_column', ['column_id' => '6']);
-check($res['isError'] === false && $columns->removed === [8, 6], 'numeric column_id string passes through without project');
+check($res['isError'] === false && $columns->removed === [8, 6, 6], 'numeric column_id string passes through without project');
 
 echo "\n$checks checks, $failures failed\n";
 exit($failures === 0 ? 0 : 1);
