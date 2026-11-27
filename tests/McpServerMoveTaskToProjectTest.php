@@ -85,8 +85,8 @@ foreach ($listResponse['result']['tools'] ?? [] as $listed) {
 }
 check($tool !== null, 'tools/list exposes move_task_to_project');
 check(($tool['inputSchema']['required'] ?? []) === ['task_id', 'project_id'], 'required fields are task_id and project_id');
-foreach (['swimlane_id', 'column_id', 'category_id', 'owner_id'] as $optional) {
-    check(($tool['inputSchema']['properties'][$optional]['type'] ?? null) === 'integer', "$optional is optional integer");
+foreach (['swimlane_id' => 'integer', 'column_id' => 'string', 'category_id' => 'string', 'owner_id' => 'integer'] as $optional => $type) {
+    check(($tool['inputSchema']['properties'][$optional]['type'] ?? null) === $type, "$optional is optional $type");
     check(!in_array($optional, $tool['inputSchema']['required'] ?? [], true), "$optional is not required");
 }
 

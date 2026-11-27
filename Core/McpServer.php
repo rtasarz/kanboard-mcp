@@ -182,7 +182,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier']
                     ],
                     'required' => ['project_id']
                 ]
@@ -193,7 +193,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Source project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Source project ID or identifier'],
                         'name' => ['type' => 'string', 'description' => 'New project name (defaults to "<source name> (Clone)")'],
                         'identifier' => ['type' => 'string', 'description' => 'New project identifier, alphanumeric, stored uppercased'],
                         'owner_id' => ['type' => 'integer', 'description' => 'Owner user ID; also added as project manager (0 for none)'],
@@ -216,7 +216,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'identifier' => ['type' => 'string', 'description' => 'Project identifier, alphanumeric, stored uppercased'],
                         'name' => ['type' => 'string', 'description' => 'Project name'],
                         'description' => ['type' => 'string', 'description' => 'Project description']
@@ -230,7 +230,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'query' => [
                             'type' => 'string',
                             'description' => 'Filters ANDed. Bare text matches title/description/comments. Keys: status:open|closed, assignee:me|nobody|anyone|<user>, tag:, column:, swimlane:, category:, color:, creator:, id:, ref:, link:, comment:, title:, description:, priority:>N, score:, due:/created:/updated:/moved:/completed:/start: (YYYY-MM-DD, today, tomorrow, week; due:<2026-10-01). Quote spaced values (column:"In progress"). Empty = all statuses.'
@@ -246,12 +246,12 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'title' => ['type' => 'string', 'description' => 'Task title'],
                         'description' => ['type' => 'string', 'description' => 'Task description'],
-                        'column_id' => ['type' => 'integer', 'description' => 'Column ID'],
+                        'column_id' => ['type' => 'string', 'description' => 'Column ID or title'],
                         'swimlane_id' => ['type' => 'integer', 'description' => 'Swimlane ID (default swimlane if omitted)'],
-                        'category_id' => ['type' => 'integer', 'description' => 'Category ID'],
+                        'category_id' => ['type' => 'string', 'description' => 'Category ID or name'],
                         'color_id' => ['type' => 'string', 'description' => 'Color id from get_colors'],
                         'owner_id' => ['type' => 'integer', 'description' => 'Assignee user ID'],
                         'date_due' => ['type' => 'string', 'description' => 'Due date (YYYY-MM-DD)'],
@@ -274,8 +274,8 @@ class McpServer extends Base
                         'task_id' => ['type' => 'integer', 'description' => 'Task ID'],
                         'title' => ['type' => 'string', 'description' => 'Task title'],
                         'description' => ['type' => 'string', 'description' => 'Task description'],
-                        'column_id' => ['type' => 'integer', 'description' => 'Column ID'],
-                        'category_id' => ['type' => 'integer', 'description' => 'Category ID'],
+                        'column_id' => ['type' => 'string', 'description' => 'Column ID or title'],
+                        'category_id' => ['type' => 'string', 'description' => 'Category ID or name'],
                         'color_id' => ['type' => 'string', 'description' => 'Color id from get_colors'],
                         'owner_id' => ['type' => 'integer', 'description' => 'Assignee user ID'],
                         'date_due' => ['type' => 'string', 'description' => 'Due date (YYYY-MM-DD)'],
@@ -296,7 +296,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier']
                     ],
                     'required' => ['project_id']
                 ]
@@ -307,9 +307,9 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'task_id' => ['type' => 'integer', 'description' => 'Task ID'],
-                        'column_id' => ['type' => 'integer', 'description' => 'Target column ID'],
+                        'column_id' => ['type' => 'string', 'description' => 'Target column ID or title'],
                         'position' => ['type' => 'integer', 'description' => 'Position within the target column, 1-based (default 1 = top)'],
                         'swimlane_id' => ['type' => 'integer', 'description' => 'Target swimlane ID (keeps current if omitted)'],
                         'only_open' => ['type' => 'boolean', 'description' => 'Refuse moving closed tasks (default true); set false to move closed tasks too']
@@ -324,10 +324,10 @@ class McpServer extends Base
                     'type' => 'object',
                     'properties' => [
                         'task_id' => ['type' => 'integer', 'description' => 'Task ID'],
-                        'project_id' => ['type' => 'integer', 'description' => 'Destination project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Destination project ID or identifier'],
                         'swimlane_id' => ['type' => 'integer', 'description' => 'Destination swimlane ID (core default if omitted)'],
-                        'column_id' => ['type' => 'integer', 'description' => 'Destination column ID (core default if omitted)'],
-                        'category_id' => ['type' => 'integer', 'description' => 'Destination category ID (core default if omitted)'],
+                        'column_id' => ['type' => 'string', 'description' => 'Destination column ID or title (core default if omitted)'],
+                        'category_id' => ['type' => 'string', 'description' => 'Destination category ID or name (core default if omitted)'],
                         'owner_id' => ['type' => 'integer', 'description' => 'Assignee user ID (core default if omitted)']
                     ],
                     'required' => ['task_id', 'project_id']
@@ -418,7 +418,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'title' => ['type' => 'string', 'description' => 'Column title'],
                         'task_limit' => ['type' => 'integer', 'description' => 'Task limit (0 for unlimited)'],
                         'description' => ['type' => 'string', 'description' => 'Column description']
@@ -432,7 +432,8 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'column_id' => ['type' => 'integer', 'description' => 'Column ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier (required when column_id is a title)'],
+                        'column_id' => ['type' => 'string', 'description' => 'Column ID or title'],
                         'title' => ['type' => 'string', 'description' => 'Column title'],
                         'task_limit' => ['type' => 'integer', 'description' => 'Task limit (0 for unlimited)'],
                         'description' => ['type' => 'string', 'description' => 'Column description'],
@@ -447,7 +448,8 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'column_id' => ['type' => 'integer', 'description' => 'Column ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier (required when column_id is a title)'],
+                        'column_id' => ['type' => 'string', 'description' => 'Column ID or title']
                     ],
                     'required' => ['column_id']
                 ]
@@ -458,7 +460,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'column_ids' => ['type' => 'array', 'description' => 'Array of column IDs in desired order']
                     ],
                     'required' => ['project_id', 'column_ids']
@@ -471,7 +473,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'name' => ['type' => 'string', 'description' => 'Category name'],
                         'description' => ['type' => 'string', 'description' => 'Category description']
                     ],
@@ -484,7 +486,8 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'category_id' => ['type' => 'integer', 'description' => 'Category ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier (required when category_id is a name)'],
+                        'category_id' => ['type' => 'string', 'description' => 'Category ID or name'],
                         'name' => ['type' => 'string', 'description' => 'Category name'],
                         'description' => ['type' => 'string', 'description' => 'Category description']
                     ],
@@ -497,7 +500,8 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'category_id' => ['type' => 'integer', 'description' => 'Category ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier (required when category_id is a name)'],
+                        'category_id' => ['type' => 'string', 'description' => 'Category ID or name']
                     ],
                     'required' => ['category_id']
                 ]
@@ -508,7 +512,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier']
                     ],
                     'required' => ['project_id']
                 ]
@@ -520,7 +524,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'name' => ['type' => 'string', 'description' => 'Swimlane name'],
                         'description' => ['type' => 'string', 'description' => 'Swimlane description']
                     ],
@@ -546,7 +550,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'swimlane_id' => ['type' => 'integer', 'description' => 'Swimlane ID']
                     ],
                     'required' => ['project_id', 'swimlane_id']
@@ -558,7 +562,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier']
                     ],
                     'required' => ['project_id']
                 ]
@@ -570,7 +574,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier']
                     ],
                     'required' => ['project_id']
                 ]
@@ -600,7 +604,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'event_name' => ['type' => 'string', 'description' => 'Event name (from get_compatible_action_events)'],
                         'action_name' => ['type' => 'string', 'description' => 'Action class name from get_available_actions (includes leading backslash)'],
                         'params' => ['type' => 'object', 'description' => 'Action parameters as a key/value object']
@@ -625,7 +629,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID']
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier']
                     ],
                     'required' => ['project_id']
                 ]
@@ -644,7 +648,7 @@ class McpServer extends Base
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
-                        'project_id' => ['type' => 'integer', 'description' => 'Project ID'],
+                        'project_id' => ['type' => 'string', 'description' => 'Project ID or identifier'],
                         'name' => ['type' => 'string', 'description' => 'Tag name'],
                         'color_id' => ['type' => 'string', 'description' => 'Color id from get_colors (omit for no color)']
                     ],
@@ -752,6 +756,7 @@ class McpServer extends Base
         $arguments = $params['arguments'] ?? [];
 
         try {
+            $arguments = $this->resolveNamedIds($toolName, $arguments);
             $result = null;
 
             switch ($toolName) {
@@ -1236,6 +1241,82 @@ class McpServer extends Base
             $this->logThrowable(sprintf('Tool execution failed for %s', $toolName), $exception);
             return $this->createToolExecutionErrorResponse('Tool execution failed', $id);
         }
+    }
+
+    private function resolveNamedIds(string $toolName, array $arguments): array
+    {
+        $projectId = $arguments['project_id'] ?? null;
+        if (is_string($projectId)) {
+            $arguments['project_id'] = ctype_digit($projectId)
+                ? (int) $projectId
+                : $this->resolveProjectIdentifier($projectId);
+        }
+
+        $scoped = [
+            'column_id' => ['columnModel', 'title', 'column title'],
+            'category_id' => ['categoryModel', 'name', 'category name'],
+        ];
+        foreach ($scoped as $key => [$model, $field, $label]) {
+            $value = $arguments[$key] ?? null;
+            if (!is_string($value)) {
+                continue;
+            }
+            $arguments[$key] = ctype_digit($value)
+                ? (int) $value
+                : $this->resolveProjectScopedName($model, $field, $label, $this->contextProjectId($toolName, $arguments), $value);
+        }
+
+        return $arguments;
+    }
+
+    private function contextProjectId(string $toolName, array $arguments): int
+    {
+        if ($toolName === 'update_task') {
+            return (int) $this->container['taskFinderModel']->getProjectId((int) ($arguments['task_id'] ?? 0));
+        }
+
+        return (int) ($arguments['project_id'] ?? 0);
+    }
+
+    private function resolveProjectScopedName(string $model, string $field, string $label, int $projectId, string $name): int
+    {
+        if ($projectId <= 0) {
+            throw new InvalidArgumentException(sprintf("%s '%s' needs project_id (update_task: a valid task_id)", ucfirst($label), $name));
+        }
+
+        $rows = $this->container[$model]->getAll($projectId);
+        $ids = array_column(array_filter($rows, fn(array $row): bool => $row[$field] === $name), 'id');
+        if ($ids === []) {
+            throw new InvalidArgumentException(sprintf(
+                "Unknown %s '%s'; valid: %s",
+                $label,
+                $name,
+                implode(', ', array_column($rows, $field))
+            ));
+        }
+
+        return (int) reset($ids);
+    }
+
+    private function resolveProjectIdentifier(string $identifier): int
+    {
+        $identifiers = [];
+        foreach ($this->container['projectModel']->getAll() as $project) {
+            $candidate = (string) ($project['identifier'] ?? '');
+            if ($candidate === '') {
+                continue;
+            }
+            if ($candidate === $identifier) {
+                return (int) $project['id'];
+            }
+            $identifiers[] = $candidate;
+        }
+
+        throw new InvalidArgumentException(sprintf(
+            "Unknown project identifier '%s'; valid: %s",
+            $identifier,
+            implode(', ', $identifiers)
+        ));
     }
 
     /**
