@@ -992,7 +992,7 @@ class McpServer extends Base
 
                 case 'get_users':
                     $users = $this->container['userModel']->getAll();
-                    $result = array_values($users);
+                    $result = array_map([$this, 'sanitizeUser'], array_values($users));
                     break;
 
                 case 'get_task_comments':
@@ -1948,6 +1948,29 @@ class McpServer extends Base
     }
 
     /**
+     * Reduce a users row to an explicit allow-list of fields. UserModel::getAll()
+     * returns every column of the users table, including the password hash,
+     * api_access_token, the remember-me token, twofactor_secret and OAuth ids,
+     * none of which may reach the MCP client.
+     *
+     * @param array<string, mixed> $user
+     * @return array{id: int, username: string, name: string, email: string, role: string, is_active: int, timezone: string, language: string}
+     */
+    private function sanitizeUser(array $user): array
+    {
+        return [
+            'id' => (int) ($user['id'] ?? 0),
+            'username' => (string) ($user['username'] ?? ''),
+            'name' => (string) ($user['name'] ?? ''),
+            'email' => (string) ($user['email'] ?? ''),
+            'role' => (string) ($user['role'] ?? ''),
+            'is_active' => (int) ($user['is_active'] ?? 0),
+            'timezone' => (string) ($user['timezone'] ?? ''),
+            'language' => (string) ($user['language'] ?? ''),
+        ];
+    }
+
+    /**
      * @param list<array<string, mixed>> $rows
      * @return list<array{id: int, label: string, opposite_label: string|null}>
      */
@@ -2033,7 +2056,7 @@ class McpServer extends Base
 
                 case 'kanboard://users':
                     $users = $this->container['userModel']->getAll();
-                    $content = json_encode(array_values($users), JSON_PRETTY_PRINT);
+                    $content = json_encode(array_map([$this, 'sanitizeUser'], array_values($users)), JSON_PRETTY_PRINT);
                     break;
 
                 default:
