@@ -939,6 +939,9 @@ class McpServer extends Base
                     } else {
                         $task = $this->container['taskFinderModel']->getById($arguments['task_id']);
                     }
+                    if (empty($task)) {
+                        return $this->createToolExecutionErrorResponse(sprintf('Task %d not found', $arguments['task_id']), $id);
+                    }
                     $result = is_array($task) ? $this->attachFilesToTask($this->attachLinksToTask($this->attachTagsToTask($task))) : $task;
                     break;
 
@@ -1010,12 +1013,16 @@ class McpServer extends Base
                         return $this->createToolExecutionErrorResponse('Invalid arguments: project_id must be a positive integer and title must be a non-empty string', $id);
                     }
 
+                    $this->assertNameFree('columnModel', 'title', 'column title', (int) $arguments['project_id'], trim($arguments['title']));
                     $columnId = $this->container['columnModel']->create(
                         $arguments['project_id'],
                         trim($arguments['title']),
                         $arguments['task_limit'] ?? 0,
                         $arguments['description'] ?? ''
                     );
+                    if (!$columnId) {
+                        return $this->createToolExecutionErrorResponse('Column was not created', $id);
+                    }
                     $result = ['column_id' => $columnId];
                     break;
 
@@ -1029,6 +1036,9 @@ class McpServer extends Base
                     if (empty($column)) {
                         return $this->createToolExecutionErrorResponse('Column not found', $id);
                     }
+                    if (isset($arguments['title'])) {
+                        $this->assertNameFree('columnModel', 'title', 'column title', (int) $column['project_id'], $arguments['title'], $columnId);
+                    }
                     $title = $arguments['title'] ?? $column['title'];
                     $taskLimit = isset($arguments['task_limit']) ? (int) $arguments['task_limit'] : (int) $column['task_limit'];
                     $description = $arguments['description'] ?? $column['description'];
@@ -1036,6 +1046,9 @@ class McpServer extends Base
                         ? (int) $arguments['hide_in_dashboard']
                         : (int) ($column['hide_in_dashboard'] ?? 0);
                     $updateResult = $this->container['columnModel']->update($columnId, $title, $taskLimit, $description, $hideInDashboard);
+                    if (!$updateResult) {
+                        return $this->createToolExecutionErrorResponse('Column was not updated', $id);
+                    }
                     $result = ['success' => $updateResult];
                     break;
 
@@ -1057,11 +1070,15 @@ class McpServer extends Base
                         return $this->createToolExecutionErrorResponse('Invalid arguments: project_id must be a positive integer and name must be a non-empty string', $id);
                     }
 
+                    $this->assertNameFree('categoryModel', 'name', 'category name', (int) $arguments['project_id'], trim($arguments['name']));
                     $categoryId = $this->container['categoryModel']->create([
                         'project_id' => $arguments['project_id'],
                         'name' => trim($arguments['name']),
                         'description' => $arguments['description'] ?? ''
                     ]);
+                    if (!$categoryId) {
+                        return $this->createToolExecutionErrorResponse('Category was not created', $id);
+                    }
                     $result = ['category_id' => $categoryId];
                     break;
 
@@ -1071,9 +1088,19 @@ class McpServer extends Base
                     }
 
                     $updateData = ['id' => $arguments['category_id']];
-                    if (isset($arguments['name'])) $updateData['name'] = $arguments['name'];
+                    if (isset($arguments['name'])) {
+                        $category = $this->container['categoryModel']->getById($arguments['category_id']);
+                        if (empty($category)) {
+                            return $this->createToolExecutionErrorResponse('Category not found', $id);
+                        }
+                        $this->assertNameFree('categoryModel', 'name', 'category name', (int) $category['project_id'], $arguments['name'], (int) $arguments['category_id']);
+                        $updateData['name'] = $arguments['name'];
+                    }
                     if (isset($arguments['description'])) $updateData['description'] = $arguments['description'];
                     $updateResult = $this->container['categoryModel']->update($updateData);
+                    if (!$updateResult) {
+                        return $this->createToolExecutionErrorResponse('Category was not updated', $id);
+                    }
                     $result = ['success' => $updateResult];
                     break;
 
@@ -1305,6 +1332,22 @@ class McpServer extends Base
         }
 
         return (int) $matches[0]['id'];
+    }
+
+    private function assertNameFree(string $model, string $field, string $label, int $projectId, string $name, int $exceptId = 0): void
+    {
+        $needle = mb_strtolower($name);
+        foreach ($this->container[$model]->getAll($projectId) as $row) {
+            if ((int) $row['id'] !== $exceptId && mb_strtolower($row[$field]) === $needle) {
+                throw new InvalidArgumentException(sprintf(
+                    "%s '%s' already exists in this project: %s (#%d)",
+                    ucfirst($label),
+                    $name,
+                    $row[$field],
+                    $row['id']
+                ));
+            }
+        }
     }
 
     private function resolveProjectIdentifier(string $identifier): int
