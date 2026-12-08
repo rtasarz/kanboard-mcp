@@ -226,7 +226,7 @@ class McpServer extends Base
             ],
             [
                 'name' => 'search_tasks',
-                'description' => 'Search tasks in a project. Tags and attachments always; optional include_links. Dump: query status:open',
+                'description' => 'Search tasks in a project. Tags always; attachments with detail full; optional include_links. Dump: query status:open',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -235,7 +235,12 @@ class McpServer extends Base
                             'type' => 'string',
                             'description' => 'Filters ANDed. Bare text matches title/description/comments. Keys: status:open|closed, assignee:me|nobody|anyone|<user>, tag:, column:, swimlane:, category:, color:, creator:, id:, ref:, link:, comment:, title:, description:, priority:>N, score:, due:/created:/updated:/moved:/completed:/start: (YYYY-MM-DD, today, tomorrow, week; due:<2026-10-01). Quote spaced values (column:"In progress"). Empty = all statuses.'
                         ],
-                        'include_links' => ['type' => 'boolean', 'description' => 'Attach internal links (default false)']
+                        'include_links' => ['type' => 'boolean', 'description' => 'Attach internal links (default false)'],
+                        'detail' => [
+                            'type' => 'string',
+                            'enum' => ['brief', 'description', 'full'],
+                            'description' => 'Row fields (default brief): brief = id, title, is_active, column_name, swimlane_name, category_name, nb_comments, nb_files, tags; description = brief + description; full = all task fields + attachments'
+                        ]
                     ],
                     'required' => ['project_id', 'query']
                 ]
@@ -825,19 +830,31 @@ class McpServer extends Base
                 case 'search_tasks':
                     $projectId = isset($arguments['project_id']) ? (int) $arguments['project_id'] : 0;
                     $query = $arguments['query'] ?? null;
-                    if ($projectId <= 0 || !is_string($query)) {
+                    $detail = $arguments['detail'] ?? 'brief';
+                    if ($projectId <= 0 || !is_string($query) || !in_array($detail, ['brief', 'description', 'full'], true)) {
                         return $this->createToolExecutionErrorResponse(
-                            'Invalid arguments: project_id must be a positive integer and query must be a string',
+                            'Invalid arguments: project_id must be a positive integer, query must be a string and detail must be brief, description or full',
                             $id
                         );
                     }
 
                     try {
-                        $tasks = $this->container['taskLexer']
+                        $tasks = array_values($this->container['taskLexer']
                             ->build($query)
                             ->withFilter(new TaskProjectFilter($projectId))
-                            ->toArray();
-                        $result = $this->attachFilesToTasks($this->attachTagsToTasks(array_values($tasks)));
+                            ->toArray());
+                        if ($detail === 'full') {
+                            $result = $this->attachFilesToTasks($this->attachTagsToTasks($tasks));
+                        } else {
+                            $fields = ['id', 'title', 'is_active', 'column_name', 'swimlane_name', 'category_name', 'nb_comments', 'nb_files'];
+                            if ($detail === 'description') {
+                                $fields[] = 'description';
+                            }
+                            $result = $this->attachTagsToTasks(array_map(
+                                fn (array $task): array => array_intersect_key($task, array_flip($fields)),
+                                $tasks
+                            ));
+                        }
                         if (!empty($arguments['include_links'])) {
                             $result = $this->attachLinksToTasks($result);
                         }

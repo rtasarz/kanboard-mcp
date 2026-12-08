@@ -113,11 +113,36 @@ function callTool(McpServer $server, string $name, array $arguments = []): array
     ];
 }
 
-$lexer = new FakeTaskLexer();
-$lexer->results = [
-    ['id' => 50, 'title' => 'Tagged', 'project_id' => 2],
-    ['id' => 51, 'title' => 'Bare', 'project_id' => 2],
+function sorted(array $keys): array
+{
+    sort($keys);
+
+    return $keys;
+}
+
+function sortedKeys(array $row): array
+{
+    return sorted(array_keys($row));
+}
+
+$taskRow = fn (int $id, string $title): array => [
+    'id' => $id,
+    'title' => $title,
+    'description' => "About $title",
+    'project_id' => 2,
+    'is_active' => true,
+    'column_name' => 'Ready',
+    'swimlane_name' => 'Current',
+    'category_name' => 'Task',
+    'nb_comments' => 0,
+    'nb_files' => 0,
+    'recurrence_status' => 0,
+    'assignee_email' => 'someone@example.org',
 ];
+$briefKeys = ['category_name', 'column_name', 'id', 'is_active', 'nb_comments', 'nb_files', 'swimlane_name', 'tags', 'title'];
+
+$lexer = new FakeTaskLexer();
+$lexer->results = [$taskRow(50, 'Tagged'), $taskRow(51, 'Bare')];
 $taskTag = new FakeTaskTagModel();
 $taskTag->byTask[50] = [
     ['id' => 1, 'name' => 'core', 'color_id' => 'yellow'],
@@ -160,6 +185,10 @@ foreach ($listResponse['result']['tools'] as $tool) {
     if ($tool['name'] === 'search_tasks') {
         check(($tool['inputSchema']['required'] ?? []) === ['project_id', 'query'], 'search_tasks requires project_id and query');
         check(isset($tool['inputSchema']['properties']['include_links']), 'search_tasks declares include_links');
+        check(
+            ($tool['inputSchema']['properties']['detail']['enum'] ?? null) === ['brief', 'description', 'full'],
+            'search_tasks declares detail enum'
+        );
         $qdesc = (string) ($tool['inputSchema']['properties']['query']['description'] ?? '');
         check(str_contains($qdesc, 'status:open|closed'), 'search_tasks query description lists status filters');
         check(!str_contains($qdesc, 'query language'), 'search_tasks query description is not vague');
@@ -176,6 +205,13 @@ check(
 check(($res['data'][0]['tags'] ?? null) === $taskTag->byTask[50], 'search_tasks attaches tags to tagged task');
 check(($res['data'][1]['tags'] ?? null) === [], 'search_tasks attaches tags: [] to untagged task');
 check(!isset($res['data'][0]['tags'][0]['task_id']), 'search_tasks tag rows omit task_id');
+check(sortedKeys($res['data'][0] ?? []) === $briefKeys, 'search_tasks defaults to brief rows');
+
+$res = callTool($server, 'search_tasks', ['project_id' => 2, 'query' => 'status:open', 'detail' => 'description']);
+check(sortedKeys($res['data'][0] ?? []) === sorted([...$briefKeys, 'description']), 'detail description adds description to brief');
+
+$res = callTool($server, 'search_tasks', ['project_id' => 2, 'query' => 'status:open', 'detail' => 'full']);
+check(($res['data'][0]['recurrence_status'] ?? null) === 0, 'detail full keeps all task fields');
 check(($res['data'][0]['attachments'] ?? null) === [['id' => 8, 'name' => 'shot.png']], 'search_tasks attaches attachments {id, name}');
 check(($res['data'][1]['attachments'] ?? null) === [], 'search_tasks attaches attachments: [] when none');
 check(!isset($res['data'][0]['attachments'][0]['path']), 'search_tasks attachment rows omit path');
@@ -194,6 +230,10 @@ $expectedLink = [
 check(($res['data'][0]['links'] ?? null) === $expectedLink, 'include_links attaches normalized links');
 check(($res['data'][1]['links'] ?? null) === [], 'include_links on unlinked task is links: []');
 check(!isset($res['data'][0]['links'][0]['task_id']), 'include_links remaps task_id alias to opposite_task_id');
+check(sortedKeys($res['data'][0] ?? []) === sorted([...$briefKeys, 'links']),'include_links adds links to brief rows');
+
+$res = callTool($server, 'search_tasks', ['project_id' => 2, 'query' => 'status:open', 'detail' => 'everything']);
+check($res['isError'] === true, 'search_tasks rejects unknown detail');
 
 $lexer->queries = [];
 $lexer->filters = [];
